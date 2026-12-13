@@ -1,10 +1,10 @@
 var TEAMS=[
  {id:'zenit',name:'Зенит',city:'СПб',color:'#0072ff',p:[
-  ['Адамов','ВРТ',79],['Караваев','ЗАЩ',78],['Дивеев','ЗАЩ',81],['Алип','ЗАЩ',80],['Дуглас Сантос','ЗАЩ',80],
-  ['Барриос','ПЗЩ',82],['Вендел','ПЗЩ',84],['Глушенков','ПЗЩ',79],['Мантуан','ПЗЩ',79],['Соболев','НАП',80],['Луис Энрике','НАП',81]]},
+  ['Адамов','ВРТ',79],['Караваев','ЗАЩ',78],['Дивеев','ЗАЩ',81],['Алип','ЗАЩ',80],['Дуглас Сантос','ЗАЩ',82],
+  ['Барриос','ПЗЩ',82],['Вендел','ПЗЩ',84],['Глушенков','ПЗЩ',83],['Мантуан','ПЗЩ',79],['Соболев','НАП',83],['Луис Энрике','НАП',81]]},
  {id:'spartak',name:'Спартак',city:'Москва',color:'#dc2626',p:[
-  ['Помазун','ВРТ',78],['Денисов','ЗАЩ',76],['Бабич','ЗАЩ',80],['Литвинов','ЗАЩ',77],['Рябчук','ЗАЩ',75],
-  ['Зобнин','ПЗЩ',80],['Мартинс','ПЗЩ',79],['Умяров','ПЗЩ',76],['Барко','ПЗЩ',81],['Угальде','НАП',82],['Даку','НАП',81]]},
+  ['Максименко','ВРТ',78],['Денисов','ЗАЩ',76],['Бабич','ЗАЩ',80],['Литвинов','ЗАЩ',77],['Рябчук','ЗАЩ',75],
+  ['Зобнин','ПЗЩ',78],['Мартинс','ПЗЩ',79],['Умяров','ПЗЩ',76],['Барко','ПЗЩ',81],['Угальде','НАП',80],['Даку','НАП',82]]},
  {id:'cska',name:'ЦСКА',city:'Москва',color:'#1e40af',p:[
   ['Тороп','ВРТ',77],['Данилов','ЗАЩ',76],['Виктор','ЗАЩ',78],['Мойзес','ЗАЩ',77],['Круговой','ЗАЩ',78],
   ['Обляков','ПЗЩ',81],['Глебов','ПЗЩ',79],['Кисляк','ПЗЩ',76],['Попович','ПЗЩ',77],['Гонду','НАП',78],['Чалов','НАП',79]]},
@@ -26,7 +26,7 @@ var TEAMS=[
 ];
 
 var POOL=[
- ['Малком','НАП',85,'legend','Зенит'],['Акинфеев','ВРТ',84,'legend','ЦСКА'],['Промес','НАП',86,'legend','Спартак'],
+ ['Малком','НАП',88,'legend','Зенит'],['Кассьерра','НАП',84,'legend','Зенит'],['Промес','НАП',84,'legend','Спартак'],
  ['Клаудиньо','ПЗЩ',83,'epic','Зенит'],['Сперцян2','ПЗЩ',82,'epic','Краснодар'],['Тюкавин2','НАП',82,'epic','Динамо'],
  ['Вендел2','ПЗЩ',84,'epic','Зенит'],['Захарян','ПЗЩ',80,'rare','Динамо'],['Кордоба2','НАП',81,'rare','Краснодар'],
  ['Чалов2','НАП',79,'rare','ЦСКА'],['Фернандес2','ЗАЩ',78,'rare','ЦСКА'],['Петров','ЗАЩ',71,'common','Рубин'],
@@ -51,13 +51,25 @@ var QUESTS=[
 var COLORS={common:'#64748b',rare:'#3b82f6',epic:'#a855f7',legend:'#f59e0b'};
 var RNAMES={common:'Обычный',rare:'Редкий',epic:'Эпический',legend:'Легендарный'};
 
-var S={teamId:null,money:1000,energy:10,maxEnergy:10,squad:[],packsOpened:0,wins:0,questsDone:[],league:[],round:0};
+var S={
+  teamId:null,money:1000,squad:[],packsOpened:0,wins:0,
+  questsDone:[],league:[],round:0,
+  season:1,seasonGoal:'top3',seasonDone:false
+};
 
 function save(){try{localStorage.setItem('rpl',JSON.stringify(S))}catch(e){}}
-function load(){try{var d=localStorage.getItem('rpl');if(d)S=Object.assign(S,JSON.parse(d))}catch(e){}}
+function load(){
+  try{
+    var d=localStorage.getItem('rpl');
+    if(d){var p=JSON.parse(d);S=Object.assign(S,p);}
+  }catch(e){}
+  if(S.teamId&&(!S.squad||!S.squad.length||!S.league||!S.league.length)){
+    // повреждённое состояние — сбрасываем
+    S.teamId=null;S.squad=[];S.league=[];S.round=0;S.season=1;S.seasonDone=false;
+  }
+}
 
 function toast(msg,cls){var t=document.getElementById('toast');t.textContent=msg;t.className='toast show '+(cls||'');clearTimeout(t._x);t._x=setTimeout(function(){t.classList.remove('show')},2500)}
-
 function getRating(){if(!S.squad.length)return 0;var s=S.squad.reduce(function(a,p){return a+p.rating},0);return Math.round(s/S.squad.length)}
 
 function renderTeamSelect(){
@@ -71,25 +83,35 @@ function renderTeamSelect(){
 
 function pickTeam(id){
   var t=TEAMS.find(function(x){return x.id===id});if(!t)return;
+  if(S.teamId===id){enterGame();return;}
   S.teamId=id;
   S.squad=t.p.map(function(p,i){return{name:p[0],pos:p[1],rating:p[2],club:t.name,rarity:'common',id:id+'_'+i}});
   S.league=TEAMS.map(function(x){return{id:x.id,name:x.name,color:x.color,pl:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}});
-  S.round=0;
+  S.round=0;S.season=1;S.seasonDone=false;
+  save();
+  enterGame();
+  toast('Ты выбрал '+t.name,'ok');
+}
+
+function enterGame(){
+  var t=TEAMS.find(function(x){return x.id===S.teamId});
   document.getElementById('select-panel').style.display='none';
   document.getElementById('main').style.display='block';
   document.getElementById('stats').style.display='grid';
   document.getElementById('my-label').textContent=t.name.toUpperCase();
   document.getElementById('squad-title').textContent='Состав: '+t.name;
   renderAll();
-  toast('Ты выбрал '+t.name,'ok');
 }
 
-function renderAll(){renderSquad();renderPacks();renderLeague();renderQuests();updateStats();updateNext();checkQuests();save()}
+function renderAll(){
+  renderSquad();renderPacks();renderLeague();renderQuests();renderCareer();
+  updateStats();updateNext();checkQuests();save();
+}
 
 function updateStats(){
   document.getElementById('s-money').textContent=S.money;
-  document.getElementById('s-energy').textContent=S.energy+'/'+S.maxEnergy;
-  document.getElementById('s-rating').textContent=getRating();
+  document.getElementById('s-season').textContent=S.season;
+  document.getElementById('s-round').textContent=S.round;
   var me=S.league.find(function(l){return l.id===S.teamId});
   document.getElementById('s-points').textContent=me?me.pts:0;
 }
@@ -105,7 +127,11 @@ function renderSquad(){
   }).join('');
 }
 
-function sell(i){var p=S.squad[i];var price=Math.round(p.rating*3);S.money+=price;S.squad.splice(i,1);toast('Продан '+p.name+' +'+price,'ok');renderAll()}
+function sell(i){
+  var p=S.squad[i];var price=Math.round(p.rating*3);
+  S.money+=price;S.squad.splice(i,1);
+  toast('Продан '+p.name+' +'+price,'ok');renderAll();
+}
 
 function renderPacks(){
   var g=document.getElementById('packs-grid');
@@ -123,8 +149,7 @@ function randPlayer(boost){
   else if(boost>=2)rar=r<.15?'legend':r<.6?'epic':'rare';
   else if(boost>=1)rar=r<.05?'legend':r<.25?'epic':r<.6?'rare':'common';
   else rar=r<.02?'legend':r<.12?'epic':r<.35?'rare':'common';
-  var cand=POOL.filter(function(p){return p[3]===rar});
-  if(!cand.length)cand=POOL;
+  var cand=POOL.filter(function(p){return p[3]===rar});if(!cand.length)cand=POOL;
   var pick=cand[Math.floor(Math.random()*cand.length)];
   return{name:pick[0],pos:pick[1],rating:pick[2],rarity:pick[3],club:pick[4],id:Date.now()+Math.random()};
 }
@@ -133,8 +158,7 @@ function openPack(id){
   var pack=PACKS.find(function(p){return p.id===id});
   if(S.money<pack.price)return toast('Мало монет','err');
   S.money-=pack.price;S.packsOpened++;
-  var got=[];
-  for(var i=0;i<pack.count;i++)got.push(randPlayer(pack.boost));
+  var got=[];for(var i=0;i<pack.count;i++)got.push(randPlayer(pack.boost));
   document.getElementById('reveal').innerHTML=got.map(function(p){
     return '<div class="card r-'+p.rarity+'" style="margin-bottom:8px;text-align:left"><span class="pos">'+p.pos+'</span>'+
       '<div class="pname">'+p.name+'</div><div class="pclub">'+p.club+' · '+RNAMES[p.rarity]+'</div>'+
@@ -144,7 +168,6 @@ function openPack(id){
   document.getElementById('modal').classList.add('show');
   renderAll();
 }
-
 function closeModal(){document.getElementById('modal').classList.remove('show')}
 
 function renderLeague(){
@@ -166,7 +189,7 @@ function nextOpponent(){
 
 function updateNext(){
   var o=nextOpponent();
-  document.getElementById('next-label').textContent='Тур '+(S.round+1)+' · Соперник: '+o.name;
+  document.getElementById('next-label').textContent='Сезон '+S.season+' · Тур '+(S.round+1)+' · Соперник: '+o.name;
   document.getElementById('enemy-label').textContent=o.name.toUpperCase();
 }
 
@@ -186,10 +209,65 @@ function checkQuests(){
   });
 }
 
+// КАРЬЕРА
+var SEASON_GOALS=[
+ {id:'top3',label:'Финиш в топ-3',reward:800},
+ {id:'top1',label:'Чемпионство',reward:1500},
+ {id:'win10',label:'Выиграть 10 матчей за сезон',reward:600}
+];
+
+function pickSeasonGoal(){
+  // случайная цель на сезон
+  return SEASON_GOALS[Math.floor(Math.random()*SEASON_GOALS.length)].id;
+}
+
+function renderCareer(){
+  var box=document.getElementById('career-box');
+  if(!box)return;
+  var me=S.league.find(function(l){return l.id===S.teamId});
+  if(!me){box.innerHTML='';return}
+  var sorted=S.league.slice().sort(function(a,b){
+    if(b.pts!==a.pts)return b.pts-a.pts;return (b.gf-b.ga)-(a.gf-a.ga);
+  });
+  var pos=sorted.findIndex(function(t){return t.id===S.teamId})+1;
+  var goal=SEASON_GOALS.find(function(g){return g.id===S.seasonGoal})||SEASON_GOALS[0];
+  var seasonOver=S.round>=7; // 7 туров = сезон (упрощённо, 8 клубов)
+  var html='<div style="margin-bottom:12px"><b>Сезон '+S.season+'</b> · Место: <b>'+pos+'</b> из '+S.league.length+'</div>';
+  html+='<div style="margin-bottom:8px">Цель сезона: <b>'+goal.label+'</b> (+'+goal.reward+' 💰)</div>';
+  html+='<div style="margin-bottom:8px">Матчей сыграно: '+S.round+'/7</div>';
+  html+='<div style="margin-bottom:8px">Побед всего: '+S.wins+'</div>';
+  if(seasonOver){
+    var done=false;
+    if(S.seasonGoal==='top3')done=pos<=3;
+    else if(S.seasonGoal==='top1')done=pos===1;
+    else if(S.seasonGoal==='win10')done=S.wins>=10;
+    html+='<div style="margin:12px 0;padding:12px;border-radius:10px;background:'+(done?'rgba(16,185,129,.15)':'rgba(239,68,68,.15)')+'">'+
+      (done?'🏆 Цель выполнена! +'+goal.reward+' монет':'❌ Цель не выполнена')+'</div>';
+    html+='<button class="btn" onclick="startNewSeason()">Начать новый сезон →</button>';
+    if(done&&!S.seasonDone){
+      S.seasonDone=true;S.money+=goal.reward;
+      setTimeout(function(){save();updateStats();},10);
+    }
+  }else{
+    html+='<div style="color:#7a8ba0;font-size:.85em">Играй матчи во вкладке «Чемпионат», чтобы завершить сезон.</div>';
+  }
+  box.innerHTML=html;
+}
+
+function startNewSeason(){
+  S.season++;
+  S.round=0;
+  S.seasonGoal=pickSeasonGoal();
+  S.seasonDone=false;
+  S.league=TEAMS.map(function(x){return{id:x.id,name:x.name,color:x.color,pl:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}});
+  toast('Сезон '+S.season+' начался!','ok');
+  renderAll();
+}
+
+// МАТЧ
 document.getElementById('play-btn').onclick=function(){
-  if(S.energy<2)return toast('Мало энергии','err');
   if(!S.squad.length)return toast('Нет состава','err');
-  S.energy-=2;
+  if(S.round>=7)return toast('Сезон завершён! Иди в «Карьеру»','err');
   var opp=nextOpponent();
   var myR=getRating();
   var oppTeam=TEAMS.find(function(t){return t.id===opp.id});
@@ -214,11 +292,7 @@ document.getElementById('play-btn').onclick=function(){
   document.getElementById('enemy-score').textContent='0';
   var idx=0,cm=0,co=0;
   var t=setInterval(function(){
-    if(idx>=events.length){
-      clearInterval(t);
-      finishMatch(myGoal,oppGoal,opp);
-      return;
-    }
+    if(idx>=events.length){clearInterval(t);finishMatch(myGoal,oppGoal,opp);return;}
     var e=events[idx];
     var d=document.createElement('div');
     d.textContent=e.txt;d.style.color=e.me?'#4ade80':'#ef4444';
@@ -237,26 +311,30 @@ function finishMatch(my,opp,oppTeam){
   d.style.borderTop='1px solid rgba(255,255,255,.2)';
   var me=S.league.find(function(l){return l.id===S.teamId});
   var op=S.league.find(function(l){return l.id===oppTeam.id});
+
+  // Обновляем таблицу: и матчи, и голы
   me.pl++;op.pl++;me.gf+=my;me.ga+=opp;op.gf+=opp;op.ga+=my;
+
   if(my>opp){
-    me.w++;op.l++;me.pts+=3;
+    me.w++;op.l++;me.pts+=3;          // соперник очков не получает
     var rew=100+my*30;S.money+=rew;S.wins++;
     d.textContent='🏆 ПОБЕДА! +'+rew+' монет';d.style.color='#4ade80';
     toast('Победа! +'+rew,'ok');
   }else if(my===opp){
-    me.d++;op.d++;me.pts++;op.pts++;S.money+=50;
+    me.d++;op.d++;me.pts+=1;op.pts+=1; // ОБА получают по 1
+    S.money+=50;
     d.textContent='🤝 Ничья. +50 монет';d.style.color='#fbbf24';
   }else{
-    me.l++;op.w++;op.pts+=3;
+    me.l++;op.w++;op.pts+=3;          // ← теперь соперник получает +3
     d.textContent='❌ Поражение';d.style.color='#ef4444';
   }
+
   log.appendChild(d);log.scrollTop=log.scrollHeight;
   S.round++;
   renderAll();
 }
 
-setInterval(function(){if(S.energy<S.maxEnergy){S.energy++;updateStats();save()}},30000);
-
+// ВОССТАНОВЛЕНИЕ
 document.querySelectorAll('.tab').forEach(function(tb){
   tb.onclick=function(){
     document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
@@ -266,4 +344,6 @@ document.querySelectorAll('.tab').forEach(function(tb){
   };
 });
 
-renderTeamSelect();
+// СТАРТ
+load();
+if(S.teamId){enterGame();}else{renderTeamSelect();}
