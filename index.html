@@ -57,6 +57,90 @@ tr.me{background:rgba(0,180,255,.1)}
 .mbox{background:#111d33;border:1px solid rgba(0,180,255,.35);border-radius:18px;padding:22px;max-width:400px;width:100%;max-height:85vh;overflow-y:auto;text-align:center}
 .mbox h2{color:#00b4ff;margin-bottom:14px;font-size:1.2em}
 h3{margin-bottom:10px;font-size:1em}
+/* ===== ЗАСТАВКА FC MOBILE ===== */
+#splash{
+  position:fixed;inset:0;z-index:5000;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(0,180,255,.25) 0%, transparent 60%),
+    radial-gradient(ellipse at 50% 80%, rgba(255,0,110,.18) 0%, transparent 60%),
+    linear-gradient(160deg,#04070f 0%,#0a1424 50%,#060c18 100%);
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  overflow:hidden;transition:opacity .6s, visibility .6s;
+}
+#splash.hide{opacity:0;visibility:hidden;pointer-events:none}
+
+/* Светящиеся линии на фоне */
+#splash::before{
+  content:'';position:absolute;inset:-50%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 78px, rgba(0,180,255,.05) 78px 80px),
+    repeating-linear-gradient(0deg, transparent 0 78px, rgba(0,180,255,.05) 78px 80px);
+  animation:gridMove 12s linear infinite;
+}
+@keyframes gridMove{from{transform:translate(0,0)}to{transform:translate(80px,80px)}}
+
+/* Мяч на фоне */
+.splash-ball{
+  position:absolute;font-size:22em;opacity:.04;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  animation:ballSpin 40s linear infinite;
+  user-select:none;
+}
+@keyframes ballSpin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+.splash-content{position:relative;z-index:2;text-align:center;padding:20px}
+
+.splash-logo{
+  font-size:clamp(2.6em,9vw,5.5em);font-weight:900;letter-spacing:-2px;line-height:.95;
+  background:linear-gradient(135deg,#fff 0%,#00b4ff 40%,#7c3aed 70%,#ff006e 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 30px rgba(0,180,255,.45));
+  animation:logoIn 1s cubic-bezier(.2,.9,.3,1.2) both;
+}
+.splash-logo span{display:block}
+.splash-logo .second{
+  background:linear-gradient(135deg,#ff006e 0%,#7c3aed 50%,#00b4ff 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation-delay:.15s;
+}
+@keyframes logoIn{
+  0%{opacity:0;transform:translateY(40px) scale(.8);filter:blur(12px)}
+  100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+
+.splash-sub{
+  margin-top:14px;font-size:.85em;letter-spacing:4px;color:#7a8ba0;text-transform:uppercase;
+  animation:subIn 1s .4s both;
+}
+@keyframes subIn{0%{opacity:0;letter-spacing:10px}100%{opacity:1;letter-spacing:4px}}
+
+.splash-badge{
+  display:inline-block;margin-top:10px;padding:5px 16px;border-radius:20px;
+  background:rgba(0,180,255,.12);border:1px solid rgba(0,180,255,.35);
+  font-size:.75em;font-weight:700;color:#00b4ff;letter-spacing:2px;
+  animation:subIn 1s .6s both;
+}
+
+.splash-play{
+  margin-top:38px;padding:16px 54px;border:none;border-radius:50px;
+  font-size:1.15em;font-weight:900;letter-spacing:1px;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#00b4ff,#0066cc);
+  box-shadow:0 8px 30px rgba(0,180,255,.5), inset 0 1px 0 rgba(255,255,255,.25);
+  animation:btnIn 1s .8s both, btnPulse 2.2s 1.8s infinite;
+  transition:transform .2s;
+}
+.splash-play:hover{transform:scale(1.06)}
+@keyframes btnIn{0%{opacity:0;transform:translateY(25px) scale(.9)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes btnPulse{
+  0%,100%{box-shadow:0 8px 30px rgba(0,180,255,.5), inset 0 1px 0 rgba(255,255,255,.25)}
+  50%{box-shadow:0 8px 44px rgba(0,180,255,.85), inset 0 1px 0 rgba(255,255,255,.25)}
+}
+
+.splash-foot{
+  position:absolute;bottom:26px;left:0;right:0;text-align:center;
+  font-size:.7em;color:#3d4b60;letter-spacing:1px;
+  animation:subIn 1s 1s both;
+}
 </style>
 </head>
 <body>
@@ -128,4 +212,17 @@ h3{margin-bottom:10px;font-size:1em}
 
 <script src="game.js"></script>
 </body>
+<div id="splash">
+  <div class="splash-ball">⚽</div>
+  <div class="splash-content">
+    <div class="splash-logo">
+      <span>РПЛ</span>
+      <span class="second">MANAGER</span>
+    </div>
+    <div class="splash-sub">Сезон 2026/27</div>
+    <div class="splash-badge">МОБИЛЬНЫЙ ФУТБОЛЬНЫЙ МЕНЕДЖЕР</div>
+    <button class="splash-play" onclick="startGame()">▶ ИГРАТЬ</button>
+  </div>
+  <div class="splash-foot">Выбери клуб · Собери состав · Стань чемпионом</div>
+</div>
 </html>
