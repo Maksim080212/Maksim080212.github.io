@@ -346,4 +346,15 @@ document.querySelectorAll('.tab').forEach(function(tb){
 
 // СТАРТ
 load();
-if(S.teamId){enterGame();}else{renderTeamSelect();}
+if(S.teamId){enterGame();}else{renderTeamSelect();}]
+
+// ===== ЗАСТАВКА =====
+function startGame(){
+  var sp=document.getElementById('splash');
+  if(sp){sp.classList.add('hide');}
+  // Показываем выбор клуба (если игра ещё не начата)
+  if(!S.teamId){renderTeamSelect();}
+  setTimeout(function(){
+    if(sp){sp.style.display='none';}
+  },700);
+}
